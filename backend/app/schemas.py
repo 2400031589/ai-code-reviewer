@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class RecentReview(BaseModel):
@@ -21,3 +21,34 @@ class DashboardStats(BaseModel):
 class HealthResponse(BaseModel):
     status: str
     app: str
+
+
+class TreeNode(BaseModel):
+    name: str
+    path: str
+    type: str  # "file" or "dir"
+    language: str | None = None
+    children: list["TreeNode"] = []
+
+
+class WorkspaceCreated(BaseModel):
+    workspace_id: str
+    files_saved: int
+    skipped: list[str]
+    tree: list[TreeNode]
+
+
+class PasteRequest(BaseModel):
+    filename: str = Field(min_length=1, max_length=255)
+    content: str = Field(max_length=2_000_000)
+
+
+class FileContent(BaseModel):
+    path: str
+    language: str
+    content: str
+
+
+class FileSave(BaseModel):
+    path: str = Field(min_length=1, max_length=1024)
+    content: str = Field(max_length=2_000_000)

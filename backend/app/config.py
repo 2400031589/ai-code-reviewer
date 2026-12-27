@@ -5,6 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # backend/ directory
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_DB_PATH = BASE_DIR / "data" / "app.db"
+DEFAULT_WORKSPACES_DIR = BASE_DIR / "data" / "workspaces"
 
 
 class Settings(BaseSettings):
@@ -13,6 +14,7 @@ class Settings(BaseSettings):
     app_name: str = "AI Code Reviewer"
     debug: bool = False
     db_path: Path = DEFAULT_DB_PATH
+    workspaces_dir: Path = DEFAULT_WORKSPACES_DIR
     cors_origins: list[str] = ["http://localhost:5173"]
 
     model_config = SettingsConfigDict(

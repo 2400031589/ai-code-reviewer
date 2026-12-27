@@ -1,6 +1,14 @@
 import { useEffect, useState } from "react";
 import { fetchHealth } from "./api/client";
 import Dashboard from "./pages/Dashboard";
+import EditorPage from "./pages/EditorPage";
+
+type Page = "dashboard" | "editor";
+
+const PAGE_LABELS: Record<Page, string> = {
+  dashboard: "Dashboard",
+  editor: "Code editor",
+};
 
 function BackendStatus() {
   const [online, setOnline] = useState<boolean | null>(null);
@@ -25,18 +33,34 @@ function BackendStatus() {
 }
 
 export default function App() {
+  const [page, setPage] = useState<Page>("dashboard");
+
   return (
     <div className="flex min-h-screen">
-      <aside className="flex w-60 flex-col justify-between border-r border-slate-800 bg-slate-900 p-5">
+      <aside className="flex w-60 shrink-0 flex-col justify-between border-r border-slate-800 bg-slate-900 p-5">
         <div>
           <h2 className="text-lg font-semibold">AI Code Reviewer</h2>
           <p className="mt-1 text-xs text-slate-500">Local · Private · Personal</p>
+
+          <nav className="mt-6 space-y-1">
+            {(Object.keys(PAGE_LABELS) as Page[]).map((p) => (
+              <button
+                key={p}
+                onClick={() => setPage(p)}
+                className={`block w-full rounded-lg px-3 py-2 text-left text-sm ${
+                  page === p ? "bg-slate-800 text-white" : "text-slate-400 hover:bg-slate-800/60"
+                }`}
+              >
+                {PAGE_LABELS[p]}
+              </button>
+            ))}
+          </nav>
         </div>
         <BackendStatus />
       </aside>
 
-      <main className="flex-1 p-8">
-        <Dashboard />
+      <main className="min-w-0 flex-1 p-8">
+        {page === "dashboard" ? <Dashboard /> : <EditorPage />}
       </main>
     </div>
   );
