@@ -1,3 +1,11 @@
+export interface Guide {
+  concept: string;
+  what_happened: string;
+  how_to_fix: string[];
+  how_to_avoid: string;
+  example_bad: string | null;
+  example_good: string | null;
+}
 export interface Issue {
   id: number;
   file: string;
@@ -13,6 +21,7 @@ export interface Issue {
   original_code: string;
   suggestion: string;
   corrected_code: string | null;
+  guide: Guide | null;
 }
 
 export interface AnalysisSummary {

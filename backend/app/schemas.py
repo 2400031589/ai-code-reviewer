@@ -53,6 +53,13 @@ class FileSave(BaseModel):
     path: str = Field(min_length=1, max_length=1024)
     content: str = Field(max_length=2_000_000)
 
+class Guide(BaseModel):
+    concept: str
+    what_happened: str
+    how_to_fix: list[str]
+    how_to_avoid: str
+    example_bad: str | None = None
+    example_good: str | None = None
 
 class Issue(BaseModel):
     id: int
@@ -69,6 +76,7 @@ class Issue(BaseModel):
     original_code: str
     suggestion: str
     corrected_code: str | None = None
+    guide: Guide | None = None
 
 
 class AnalysisSummary(BaseModel):

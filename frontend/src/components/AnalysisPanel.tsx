@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { AnalysisReport, InputFile, Issue, RawOutput } from "../api/analysis";
 import IssueCard from "./IssueCard";
+import ExportReportButton from "./ExportReportButton";
 
 type Tab =
   | "overview"
@@ -59,11 +60,14 @@ export default function AnalysisPanel({ report, onGoTo }: AnalysisPanelProps) {
 
   return (
     <section className="space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-5">
-      <header>
-        <h2 className="text-lg font-semibold">Analysis report</h2>
-        <p className="text-xs text-slate-500">
-          Review #{report.review_id} · {report.files_analyzed} file(s) analyzed · saved to history
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">Analysis report</h2>
+          <p className="text-xs text-slate-500">
+            Review #{report.review_id} · {report.files_analyzed} file(s) analyzed · saved to history
+          </p>
+        </div>
+        <ExportReportButton report={report} />
       </header>
 
       <nav className="flex flex-wrap gap-1 border-b border-slate-800 pb-2">

@@ -5,6 +5,7 @@ from app.analyzers import java_javac, python_ruff
 from app.db import get_connection
 from app.schemas import AnalysisReport, AnalysisSummary, InputFile, Issue, RawOutput
 from app.services import workspace
+from app.services.guidance import guide_for
 from app.services.language import detect_language
 
 # Limit how much of each file is sent back to the browser.
@@ -52,7 +53,16 @@ def run_analysis(workspace_id: str, title: str | None) -> AnalysisReport:
         for f in analyzed
     ]
 
-    numbered = [issue.model_copy(update={"id": n}) for n, issue in enumerate(issues, start=1)]
+    numbered = [
+        issue.model_copy(
+            update={
+                "id": n,
+                "guide": guide_for(issue.source, issue.code, issue.title, issue.original_code, issue.line),
+            }
+        )
+        for n, issue in enumerate(issues, start=1)
+    ]
+
     summary = _summarize(numbered)
     review_id = _save_review(
         title or f"Analysis of workspace {workspace_id[:8]}",
