@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { analyzeWorkspace, type AnalysisReport } from "../api/analysis";
 import {
   pasteCode,
   readFile,
@@ -8,7 +9,8 @@ import {
   type TreeNode,
   type WorkspaceCreated,
 } from "../api/files";
-import CodeEditor from "../components/CodeEditor";
+import AnalysisPanel from "../components/AnalysisPanel";
+import CodeEditor, { type RevealRequest } from "../components/CodeEditor";
 import FileTree from "../components/FileTree";
 
 const LANGUAGES = ["plaintext", "python", "c", "cpp", "java", "javascript", "typescript", "sql"];
@@ -27,6 +29,8 @@ export default function EditorPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [report, setReport] = useState<AnalysisReport | null>(null);
+  const [reveal, setReveal] = useState<RevealRequest | null>(null);
 
   const dirty = selectedPath !== null && content !== savedContent;
 
@@ -47,18 +51,21 @@ export default function EditorPage() {
     setWorkspaceId(result.workspace_id);
     setTree(result.tree);
     setSelectedPath(null);
+    setReport(null);
     const skippedNote = result.skipped.length ? `, ${result.skipped.length} skipped` : "";
     setMessage(`${result.files_saved} file(s) saved${skippedNote}. Click a file in the tree to open it.`);
   }
 
-  async function openFile(wsId: string, path: string) {
-    if (dirty && !window.confirm("Discard unsaved changes?")) return;
+  // Returns false if the user cancelled because of unsaved changes.
+  async function openFile(wsId: string, path: string): Promise<boolean> {
+    if (dirty && !window.confirm("Discard unsaved changes?")) return false;
     const file = await readFile(wsId, path);
     setSelectedPath(file.path);
     setContent(file.content);
     setSavedContent(file.content);
     setLanguage(file.language);
     setMessage(null);
+    return true;
   }
 
   function handleCreateFromEditor() {
@@ -88,9 +95,32 @@ export default function EditorPage() {
     });
   }
 
+  function handleAnalyze() {
+    if (!workspaceId) return;
+    run(async () => {
+      const result = await analyzeWorkspace(workspaceId);
+      setReport(result);
+      setMessage(
+        dirty
+          ? "Analysis used the last saved copy. Save your edits to include them."
+          : `Analysis finished: ${result.summary.total} issue(s) found.`
+      );
+    });
+  }
+
+  function handleGoTo(file: string, line: number) {
+    if (!workspaceId) return;
+    run(async () => {
+      if (file !== selectedPath) {
+        const opened = await openFile(workspaceId, file);
+        if (!opened) return;
+      }
+      setReveal({ line, token: Date.now() });
+    });
+  }
+
   return (
     <div className="flex flex-col gap-4">
-      {/* Toolbar: create, upload */}
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4">
         <input
           value={filename}
@@ -119,13 +149,16 @@ export default function EditorPage() {
         </label>
         <label className={`${button} ${busy ? "pointer-events-none opacity-50" : ""}`}>
           Upload ZIP
-          <input
-            type="file"
-            accept=".zip"
-            className="hidden"
-            onChange={(e) => handleZip(e.target.files)}
-          />
+          <input type="file" accept=".zip" className="hidden" onChange={(e) => handleZip(e.target.files)} />
         </label>
+
+        <button
+          onClick={handleAnalyze}
+          disabled={busy || !workspaceId}
+          className="cursor-pointer rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Analyze code
+        </button>
       </div>
 
       {error && (
@@ -136,13 +169,11 @@ export default function EditorPage() {
       )}
 
       <div className="grid grid-cols-[260px_1fr] gap-4" style={{ height: "70vh" }}>
-        {/* File tree */}
         <div className="overflow-auto rounded-xl border border-slate-800 bg-slate-900 p-3">
           <h2 className="mb-2 text-sm font-semibold text-slate-200">Project files</h2>
-          <FileTree nodes={tree} selectedPath={selectedPath} onSelect={(p) => run(() => openFile(workspaceId!, p))} />
+          <FileTree nodes={tree} selectedPath={selectedPath} onSelect={(p) => handleGoTo(p, 1)} />
         </div>
 
-        {/* Editor */}
         <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 p-3">
             <div className="text-sm text-slate-400">
@@ -174,10 +205,17 @@ export default function EditorPage() {
             </div>
           </div>
           <div className="min-h-0 flex-1">
-            <CodeEditor value={content} language={language} onChange={setContent} />
+            <CodeEditor
+              value={content}
+              language={language}
+              onChange={setContent}
+              reveal={reveal}
+            />
           </div>
         </div>
       </div>
+
+      {report && <AnalysisPanel report={report} onGoTo={handleGoTo} />}
     </div>
   );
 }

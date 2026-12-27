@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { fetchDashboardStats } from "../api/client";
 import type { DashboardStats } from "../api/client";
 import StatCard from "../components/StatCard";
+import AccessPanel from "../components/AccessPanel";
+import AuditPanel from "../components/AuditPanel";
 
 export default function Dashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -57,8 +59,7 @@ export default function Dashboard() {
             <h2 className="mb-4 text-lg font-medium">Recent code reviews</h2>
             {stats.recent_reviews.length === 0 ? (
               <p className="text-sm text-slate-400">
-                No reviews yet. Reviews will appear here once code analysis is available
-                (starting in Phase 3).
+                No reviews yet. Reviews appear here after you run an analysis in the Code editor.
               </p>
             ) : (
               <ul className="divide-y divide-slate-800">
@@ -78,6 +79,9 @@ export default function Dashboard() {
           </section>
         </>
       )}
+
+      <AccessPanel />
+      <AuditPanel />
     </div>
   );
 }

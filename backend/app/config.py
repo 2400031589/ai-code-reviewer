@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     db_path: Path = DEFAULT_DB_PATH
     workspaces_dir: Path = DEFAULT_WORKSPACES_DIR
     cors_origins: list[str] = ["http://localhost:5173"]
+    # Only these client IPs may use the API. Default: this computer only.
+    allowed_ips: list[str] = ["127.0.0.1", "::1"]
 
     model_config = SettingsConfigDict(
         env_file=".env",

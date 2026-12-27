@@ -1,6 +1,6 @@
 import sqlite3
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Iterator
 
 from app.config import settings
 
@@ -8,7 +8,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS reviews (
     id               INTEGER PRIMARY KEY AUTOINCREMENT,
     title            TEXT    NOT NULL,
-    source_type      TEXT    NOT NULL,           -- 'paste', 'file', 'folder', 'zip'
+    source_type      TEXT    NOT NULL,
     files_analyzed   INTEGER NOT NULL DEFAULT 0,
     bugs_found       INTEGER NOT NULL DEFAULT 0,
     critical_issues  INTEGER NOT NULL DEFAULT 0,
@@ -20,6 +20,38 @@ CREATE TABLE IF NOT EXISTS reviews (
 CREATE TABLE IF NOT EXISTS settings (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS access_log (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    client_ip   TEXT    NOT NULL,
+    device      TEXT    NOT NULL,
+    user_agent  TEXT    NOT NULL,
+    method      TEXT    NOT NULL,
+    path        TEXT    NOT NULL,
+    allowed     INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS audit_log (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    client_ip     TEXT    NOT NULL,
+    device        TEXT    NOT NULL,
+    action        TEXT    NOT NULL,
+    workspace_id  TEXT,
+    path          TEXT,
+    summary       TEXT    NOT NULL,
+    detail        TEXT,
+    before_text   TEXT,
+    after_text    TEXT
+);
+
+CREATE TABLE IF NOT EXISTS blocked_devices (
+    client_ip   TEXT PRIMARY KEY,
+    device      TEXT NOT NULL,
+    reason      TEXT,
+    blocked_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 """
 
@@ -35,7 +67,7 @@ def init_db() -> None:
 def get_connection() -> Iterator[sqlite3.Connection]:
     """Open a connection, commit on success, and always close it."""
     conn = sqlite3.connect(settings.db_path)
-    conn.row_factory = sqlite3.Row  # lets us access columns by name
+    conn.row_factory = sqlite3.Row
     try:
         yield conn
         conn.commit()
