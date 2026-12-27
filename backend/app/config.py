@@ -12,12 +12,15 @@ class Settings(BaseSettings):
     """Application settings. Values can be overridden with ACR_* environment variables."""
 
     app_name: str = "AI Code Reviewer"
-    debug: bool = False
+    debug: bool = False                      # True enables /docs locally
     db_path: Path = DEFAULT_DB_PATH
     workspaces_dir: Path = DEFAULT_WORKSPACES_DIR
     cors_origins: list[str] = ["http://localhost:5173"]
-    # Only these client IPs may use the API. Default: this computer only.
+    # "*" means any client IP may connect. Device approval and login are then the real gate.
     allowed_ips: list[str] = ["127.0.0.1", "::1"]
+    require_login: bool = True               # every API call needs an approved device and a session
+    cookie_secure: bool = False              # set True when the site runs over HTTPS
+    session_hours: int = 12
 
     model_config = SettingsConfigDict(
         env_file=".env",

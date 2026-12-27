@@ -141,7 +141,6 @@ export default function EditorPage() {
           <input
             type="file"
             multiple
-            // @ts-expect-error webkitdirectory is a non-standard attribute
             webkitdirectory=""
             className="hidden"
             onChange={(e) => handleFiles(e.target.files)}

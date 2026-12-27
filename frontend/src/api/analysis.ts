@@ -6,6 +6,7 @@ export interface Guide {
   example_bad: string | null;
   example_good: string | null;
 }
+
 export interface Issue {
   id: number;
   file: string;
@@ -36,6 +37,19 @@ export interface AnalysisSummary {
   quality: number;
 }
 
+export interface InputFile {
+  path: string;
+  language: string;
+  content: string;
+}
+
+export interface RawOutput {
+  tool: string;
+  command: string;
+  stdout: string;
+  stderr: string;
+}
+
 export interface AnalysisReport {
   review_id: number;
   workspace_id: string;
@@ -45,6 +59,8 @@ export interface AnalysisReport {
   notes: string[];
   summary: AnalysisSummary;
   issues: Issue[];
+  inputs: InputFile[];
+  raw_output: RawOutput[];
 }
 
 export async function analyzeWorkspace(workspaceId: string, title?: string): Promise<AnalysisReport> {

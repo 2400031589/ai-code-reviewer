@@ -4,6 +4,7 @@ import type { DashboardStats } from "../api/client";
 import StatCard from "../components/StatCard";
 import AccessPanel from "../components/AccessPanel";
 import AuditPanel from "../components/AuditPanel";
+import DeviceApprovals from "../components/DeviceApprovals";
 
 export default function Dashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -79,7 +80,7 @@ export default function Dashboard() {
           </section>
         </>
       )}
-
+      <DeviceApprovals />
       <AccessPanel />
       <AuditPanel />
     </div>

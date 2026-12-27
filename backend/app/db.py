@@ -53,6 +53,23 @@ CREATE TABLE IF NOT EXISTS blocked_devices (
     reason      TEXT,
     blocked_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
+
+CREATE TABLE IF NOT EXISTS devices (
+    device_id   TEXT PRIMARY KEY,
+    status      TEXT NOT NULL DEFAULT 'pending',   -- pending, approved, revoked
+    label       TEXT NOT NULL DEFAULT '',
+    client_ip   TEXT NOT NULL DEFAULT '',
+    user_agent  TEXT NOT NULL DEFAULT '',
+    first_seen  TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    last_seen   TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash  TEXT PRIMARY KEY,
+    device_id   TEXT NOT NULL,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    expires_at  TEXT NOT NULL
+);
 """
 
 

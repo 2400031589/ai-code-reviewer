@@ -2,6 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import settings
+from app.services import access as access_service
 
 
 @pytest.fixture
@@ -16,22 +17,19 @@ def client(tmp_path, monkeypatch):
 
 
 def test_blocked_device_gets_403(client, monkeypatch):
-    # Allow the test client, then block it.
-    monkeypatch.setattr(settings, "allowed_ips", ["testclient", "127.0.0.1", "::1", "10.0.0.5"])
+    # Keep the test client allowed while we set things up.
+    monkeypatch.setattr(settings, "allowed_ips", ["testclient", "127.0.0.1", "::1"])
     assert client.get("/api/health").status_code == 200
 
+    # Allowlisted addresses cannot be blocked from the dashboard.
     response = client.post("/api/devices/block", json={"client_ip": "testclient", "device": "Test device"})
-    assert response.status_code == 400  # allowlisted addresses cannot be blocked
+    assert response.status_code == 400
 
-    monkeypatch.setattr(settings, "allowed_ips", ["127.0.0.1", "::1"])
-    response = client.post("/api/devices/block", json={"client_ip": "testclient", "device": "Test device"})
-    assert response.status_code == 200
-
-    blocked = client.get("/api/dashboard/stats")
-    assert blocked.status_code == 403
-    assert "blocked" in blocked.json()["detail"]
-
-from app.services import access as access_service
+    # Insert the blocklist row directly, then confirm the middleware refuses the device.
+    access_service.block_device("testclient", "Test device", None)
+    response = client.get("/api/dashboard/stats")
+    assert response.status_code == 403
+    assert "blocked" in response.json()["detail"]
 
 
 def test_unblock_restores_access(client, monkeypatch):

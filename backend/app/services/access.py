@@ -52,8 +52,8 @@ def device_label(user_agent: str) -> str:
 
 
 def is_allowed(ip: str) -> bool:
-    return ip in settings.allowed_ips
-
+    # "*" lets any address connect. Device approval and login then protect the app.
+    return "*" in settings.allowed_ips or ip in settings.allowed_ips
 
 def is_blocked(ip: str) -> bool:
     with get_connection() as conn:

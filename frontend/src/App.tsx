@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { fetchHealth } from "./api/client";
+import { fetchStatus, logout, type AuthStatus } from "./api/auth";
 import Dashboard from "./pages/Dashboard";
 import EditorPage from "./pages/EditorPage";
+import LoginPage from "./pages/LoginPage";
 
 type Page = "dashboard" | "editor";
 
@@ -19,10 +21,8 @@ function BackendStatus() {
       .catch(() => setOnline(false));
   }, []);
 
-  const color =
-    online === null ? "bg-slate-500" : online ? "bg-emerald-500" : "bg-red-500";
-  const label =
-    online === null ? "Checking..." : online ? "Backend online" : "Backend offline";
+  const color = online === null ? "bg-slate-500" : online ? "bg-emerald-500" : "bg-red-500";
+  const label = online === null ? "Checking..." : online ? "Backend online" : "Backend offline";
 
   return (
     <div className="flex items-center gap-2 text-sm text-slate-400">
@@ -33,7 +33,41 @@ function BackendStatus() {
 }
 
 export default function App() {
+  const [auth, setAuth] = useState<AuthStatus | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [page, setPage] = useState<Page>("dashboard");
+
+  const refresh = () => {
+    setAuthError(null);
+    fetchStatus()
+      .then(setAuth)
+      .catch((err: Error) => setAuthError(err.message));
+  };
+
+  useEffect(() => {
+    refresh();
+  }, []);
+
+  if (authError) {
+    return (
+      <div className="p-8 text-red-300">
+        Cannot reach the backend: {authError}. Make sure it is running on port 8000.
+      </div>
+    );
+  }
+  if (!auth) {
+    return <div className="p-8 text-slate-400">Checking access...</div>;
+  }
+
+  const unlocked = !auth.require_login || auth.logged_in;
+  if (!unlocked) {
+    return <LoginPage status={auth} onChanged={refresh} />;
+  }
+
+  async function handleLogout() {
+    await logout().catch(() => undefined);
+    refresh();
+  }
 
   return (
     <div className="flex min-h-screen">
@@ -56,7 +90,18 @@ export default function App() {
             ))}
           </nav>
         </div>
-        <BackendStatus />
+
+        <div className="space-y-3">
+          {auth.require_login && (
+            <button
+              onClick={handleLogout}
+              className="w-full cursor-pointer rounded-lg border border-slate-700 px-3 py-2 text-left text-sm text-slate-300 hover:bg-slate-800"
+            >
+              Sign out
+            </button>
+          )}
+          <BackendStatus />
+        </div>
       </aside>
 
       <main className="min-w-0 flex-1 p-8">
